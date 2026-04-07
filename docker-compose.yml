@@ -1,0 +1,41 @@
+# Docker Compose configuration
+
+version: '3.8'
+
+services:
+  detection_system:
+    build: .
+    container_name: illegal_construction_detection
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+      - ./logs:/app/logs
+      - ./dashboard:/app/dashboard
+    environment:
+      - LOG_LEVEL=INFO
+      - TF_CPP_MIN_LOG_LEVEL=2
+    ports:
+      - "5000:5000"
+      - "8888:8888"
+    networks:
+      - detection_network
+
+  dashboard_server:
+    image: python:3.9-slim
+    container_name: dashboard_server
+    working_dir: /app
+    volumes:
+      - ./dashboard:/app/dashboard
+    ports:
+      - "5001:5000"
+    command: >
+      bash -c "pip install flask && 
+      python -m flask --app app run --host=0.0.0.0"
+    depends_on:
+      - detection_system
+    networks:
+      - detection_network
+
+networks:
+  detection_network:
+    driver: bridge
